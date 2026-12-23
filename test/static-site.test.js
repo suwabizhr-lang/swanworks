@@ -205,6 +205,53 @@ test('affiliate landing page accurately describes each ambassador product', () =
   }
 });
 
+test('affiliate product card explains Soramoto preregistration without changing other cards', () => {
+  const html = fs.readFileSync(path.join(publicDir, 'lp-affiliate.html'), 'utf8');
+  const cards = [...html.matchAll(/<article class="product">([\s\S]*?)<\/article>/g)].map((match) => match[1]);
+  assert.equal(cards.length, 3);
+  assert.match(cards[1], /<h3>ソラモト<\/h3>/);
+  assert.ok(cards[1].includes('ソラモト：先行登録（先着100名・1/3まで）の方は創業アンバサダーとしてすぐ開始。一般募集は1/4から（先着100名に達した場合はその時点から）'));
+  assert.match(cards[1], /販売開始後の新規登録が対象/);
+  assert.match(cards[1], /先行登録・一般募集ともに報酬率・支払い条件は同じ/);
+  for (const card of [cards[0], cards[2]]) {
+    assert.doesNotMatch(card, /先行登録|一般募集|1\/3|1\/4/);
+  }
+  assert.doesNotMatch(html, /先着100名だけ募集します|創業アンバサダー枠は、先着100名です/);
+});
+
+test('affiliate capacity FAQ distinguishes capped products from Soramoto general recruitment', () => {
+  const html = fs.readFileSync(path.join(publicDir, 'lp-affiliate.html'), 'utf8');
+  const answer = html.match(/<summary>100名に達した後も参加できますか？<\/summary>([\s\S]*?)<\/details>/)?.[1];
+  assert.ok(answer, 'capacity FAQ must exist');
+  assert.match(answer, /パシャっと出品・クイマ：創業アンバサダーの公募は先着100名で終了/);
+  assert.match(answer, /以後の募集はキャンペーン等でお知らせ/);
+  assert.match(answer, /ソラモト：販売開始後の新規登録/);
+  assert.match(answer, /先行登録（先着100名・1\/3まで）/);
+  assert.match(answer, /一般募集は1\/4から（先着100名に達した場合はその時点から）/);
+  assert.match(answer, /100名到達後も参加できます/);
+  assert.match(answer, /先行登録・一般募集ともに報酬率・支払い条件は同じ/);
+});
+
+test('affiliate terms align product-specific capacity and preserve reward and payment conditions', () => {
+  const html = fs.readFileSync(path.join(publicDir, 'affiliate-terms.html'), 'utf8');
+  const eligibility = html.match(/<h2>第2条（参加資格）<\/h2>([\s\S]*?)<h2>/)?.[1];
+  assert.ok(eligibility, 'eligibility article must exist');
+  assert.match(html, /制定日：2026年9月30日／最終改定日：2026年12月23日/);
+  assert.match(eligibility, /パシャっと出品・クイマは公募・定員制（創業アンバサダー枠：先着100名、定員到達で新規受付を終了）。以降はキャンペーン募集による/);
+  assert.match(eligibility, /ソラモトは、販売開始後の新規登録を対象に、先着100名・2027年1月3日までの先行登録/);
+  assert.match(eligibility, /先行登録者は創業アンバサダーとして直ちに本プログラムを開始/);
+  assert.match(eligibility, /一般募集は2027年1月4日から開始/);
+  assert.match(eligibility, /それ以前に先着100名に達した場合は、その時点で先行登録を終了し、一般募集を開始/);
+  assert.match(eligibility, /先行登録・一般募集ともに、本規約に定める報酬率・支払い条件その他の参加条件は同一/);
+  const rewards = html.match(/<h2>第4条（報酬）<\/h2>([\s\S]*?)<h2>/)?.[1];
+  assert.ok(rewards, 'reward article must exist');
+  assert.match(rewards, /月額料金（税込）の25%/);
+  assert.match(rewards, /14日間の保留期間を経て確定/);
+  assert.match(rewards, /最低支払額は3,000円/);
+  assert.match(rewards, /月末締め・翌月末払いで登録口座へ銀行振込/);
+  assert.match(rewards, /振込手数料は報酬から控除/);
+});
+
 test('homepage and remaining product LP load shared preregistration assets', () => {
   for (const page of ['index.html', 'lp-mirai-keiba.html']) {
     const html = fs.readFileSync(path.join(publicDir, page), 'utf8');
