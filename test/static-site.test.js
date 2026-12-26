@@ -165,6 +165,18 @@ test('affiliate landing page and terms are served from extensionless and html pa
   }
 });
 
+test('affiliate terms show the revision date and service-specific ambassador capacity', () => {
+  const html = fs.readFileSync(path.join(publicDir, 'affiliate-terms.html'), 'utf8');
+  assert.match(html, /制定日：2026年9月30日／最終改定日：2026年12月26日/);
+  const eligibility = html.match(/<h2>第2条（参加資格）<\/h2><ol>(.*?)<\/ol>/);
+  assert.ok(eligibility);
+  assert.deepEqual([...eligibility[1].matchAll(/<li>(.*?)<\/li>/g)].map((match) => match[1]), [
+    '満18歳以上の個人または法人。未成年者・反社会的勢力およびその関係者は参加不可。',
+    '参加は無料（当社サービスの無料登録のみで可。有料プラン契約は不要）。1名（1法人）につき1アカウント。',
+    '本プログラムは公募・定員制です。創業アンバサダー枠は各サービスにつき先着100名とし、先行登録の対象・期間は各サービスの利用規約に定めます。創業アンバサダー枠の受付終了後は、一般のアンバサダーを募集します。創業アンバサダーと一般のアンバサダーで、報酬その他の参加条件に違いはありません。'
+  ]);
+});
+
 test('affiliate landing page has ordered product CTAs, consent link, and inline GA4 tracking', () => {
   const html = fs.readFileSync(path.join(publicDir, 'lp-affiliate.html'), 'utf8');
   const destinations = [
