@@ -212,23 +212,27 @@ test('affiliate landing page shows Soramoto tax-inclusive prices and 25 percent 
 
 test('affiliate landing page has ordered product CTAs, consent link, and inline GA4 tracking', () => {
   const html = fs.readFileSync(path.join(publicDir, 'lp-affiliate.html'), 'utf8');
-  const destinations = [
-    'https://pasyatto-for-sale.com/affiliate.html',
-    'https://app.soramoto.jp/login.html?mode=signup&amp;next=%2Faffiliate.html',
-    'https://quickmarketing-pro.com/affiliate.html'
-  ];
-  let previousIndex = -1;
-  for (const destination of destinations) {
-    const index = html.indexOf(`href="${destination}"`);
-    assert.ok(index > previousIndex, `missing or incorrectly ordered CTA: ${destination}`);
-    previousIndex = index;
-  }
-  const productButtons = [...html.matchAll(/data-product="(pasyatto|soramoto|quima)" href="([^"]+)">([^<]+)<\/a>/g)];
-  assert.deepEqual(productButtons.map((match) => [match[1], match[2], match[3]]), [
-    ['pasyatto', destinations[0], 'アフィリエイター登録'],
-    ['soramoto', destinations[1], 'アフィリエイター登録'],
-    ['quima', destinations[2], 'アフィリエイター登録']
+  const productButtons = [...html.matchAll(/<(a|span)\b([^>]*\bdata-product="(pasyatto|soramoto|quima)"[^>]*)>([^<]+)<\/\1>/g)];
+  assert.deepEqual(productButtons.map((match) => [match[1], match[3], match[4]]), [
+    ['span', 'pasyatto', '年明けに募集開始'],
+    ['a', 'soramoto', 'アフィリエイター登録'],
+    ['span', 'quima', '準備中']
   ]);
+  assert.deepEqual([...html.matchAll(/<span class="product-no">([^<]+)<\/span>/g)].map((match) => match[1]), [
+    '01 PASYATTO', '02 SORAMOTO', '03 QUIMA'
+  ]);
+  const activeButtons = productButtons.filter((match) => /\baffiliate-cta\b/.test(match[2]));
+  assert.deepEqual(activeButtons.map((match) => match[3]), ['soramoto']);
+  assert.match(activeButtons[0][2], /class="button affiliate-cta"/);
+  assert.match(activeButtons[0][2], /href="https:\/\/app\.soramoto\.jp\/login\.html\?mode=signup&amp;next=%2Faffiliate\.html"/);
+  assert.doesNotMatch(html, /href\s*=\s*["']https:\/\/(?:pasyatto-for-sale|quickmarketing-pro)\.com\/affiliate\.html["']/);
+  for (const button of productButtons.filter((match) => match[3] !== 'soramoto')) {
+    assert.match(button[2], /class="button button-disabled"/);
+    assert.match(button[2], /aria-disabled="true"/);
+    assert.doesNotMatch(button[2], /\bhref\s*=/);
+    assert.doesNotMatch(button[2], /\baffiliate-cta\b/);
+  }
+  assert.match(html, /\.button-disabled,\.button-disabled:hover\{background:#c9ced6;color:var\(--ink\);cursor:default;pointer-events:none;transform:none\}/);
   assert.match(html, /登録時に[\s\S]*href="affiliate-terms\.html"[\s\S]*への同意が必要/);
   assert.match(html, /'event','affiliate_cta'/);
   assert.match(html, /product:link\.dataset\.product/);
