@@ -184,12 +184,22 @@ test('affiliate landing page identifies the affiliate and founding ambassador pr
   assert.ok(html.includes(`<meta property="og:title" content="${title}">`));
   assert.match(html, /<meta name="description" content="[^"]*アフィリエイター（創業アンバサダー）を各サービス先着100名で募集します/);
   assert.match(html, /<div class="eyebrow">AFFILIATE PROGRAM<\/div>/);
-  assert.match(html, /<h1>アフィリエイターを、<br>先着100名だけ募集します。<\/h1><p class="hero-note">SWAN WORKS の紹介プログラム「創業アンバサダー」の募集です。規約・紹介画面では「創業アンバサダー」と表示されます。<\/p><p class="lead">/);
+  assert.match(html, /<h1><span class="hero-phrase">アフィリエイターを、<\/span><br><span class="hero-phrase">先着100名だけ募集します。<\/span><\/h1><p class="hero-note">SWAN WORKS の紹介プログラム「創業アンバサダー」の募集です。規約・紹介画面では「創業アンバサダー」と表示されます。<\/p><p class="lead">/);
+  const heading = html.match(/<h1>(.*?)<\/h1>/);
+  assert.ok(heading);
+  assert.equal(heading[1].replace(/<[^>]+>/g, ''), 'アフィリエイターを、先着100名だけ募集します。');
   for (const product of ['hero', 'final']) {
     assert.ok(html.includes(`data-product="${product}" href="#products">アフィリエイターに登録する</a>`));
   }
   assert.match(html, /<span class="capacity">創業メンバー枠・先着100名<\/span>/);
   assert.match(html, /創業アンバサダー枠は、先着100名です。/);
+});
+
+test('affiliate hero keeps phrases together and scales the heading only on mobile', () => {
+  const html = fs.readFileSync(path.join(publicDir, 'lp-affiliate.html'), 'utf8');
+  assert.match(html, /\.hero h1 \.hero-phrase\{display:inline-block\}/);
+  assert.match(html, /\.hero h1\{[^}]*font:600 clamp\(34px,5\.4vw,58px\)\/1\.45/);
+  assert.match(html, /@media\(max-width:760px\)\{[^@]*\.hero h1\{font-size:clamp\(27px,8\.4vw,40px\)\}/);
 });
 
 test('affiliate landing page shows Soramoto tax-inclusive prices and 25 percent rewards', () => {
