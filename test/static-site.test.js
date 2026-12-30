@@ -149,7 +149,7 @@ test('affiliate landing page and terms are served from extensionless and html pa
     const response = await fetch(baseUrl + route, { redirect: 'manual' });
     const html = await response.text();
     assert.equal(response.status, 200);
-    assert.match(html, /創業アンバサダーを、/);
+    assert.match(html, /アフィリエイターを、/);
     assert.match(html, /先着100名/);
     assert.match(html, /href="affiliate-terms\.html"/);
     assert.match(html, /googletagmanager\.com\/gtag\/js\?id=G-ABC123DEF4/);
@@ -177,11 +177,34 @@ test('affiliate terms show the revision date and service-specific ambassador cap
   ]);
 });
 
+test('affiliate landing page identifies the affiliate and founding ambassador program', () => {
+  const html = fs.readFileSync(path.join(publicDir, 'lp-affiliate.html'), 'utf8');
+  const title = 'アフィリエイター募集（創業アンバサダー・プログラム）｜SWAN WORKS';
+  assert.ok(html.includes(`<title>${title}</title>`));
+  assert.ok(html.includes(`<meta property="og:title" content="${title}">`));
+  assert.match(html, /<meta name="description" content="[^"]*アフィリエイター（創業アンバサダー）を各サービス先着100名で募集します/);
+  assert.match(html, /<div class="eyebrow">AFFILIATE PROGRAM<\/div>/);
+  assert.match(html, /<h1>アフィリエイターを、<br>先着100名だけ募集します。<\/h1><p class="hero-note">SWAN WORKS の紹介プログラム「創業アンバサダー」の募集です。規約・紹介画面では「創業アンバサダー」と表示されます。<\/p><p class="lead">/);
+  for (const product of ['hero', 'final']) {
+    assert.ok(html.includes(`data-product="${product}" href="#products">アフィリエイターに登録する</a>`));
+  }
+  assert.match(html, /<span class="capacity">創業メンバー枠・先着100名<\/span>/);
+  assert.match(html, /創業アンバサダー枠は、先着100名です。/);
+});
+
+test('affiliate landing page shows Soramoto tax-inclusive prices and 25 percent rewards', () => {
+  const html = fs.readFileSync(path.join(publicDir, 'lp-affiliate.html'), 'utf8');
+  const example = html.match(/<div class="example">(.*?)<\/div>/);
+  assert.ok(example);
+  assert.equal(example[1], '<strong>報酬例（ソラモト）：</strong> Starter（月額2,980円）なら1件につき毎月745円、Standard（月額4,980円）なら1,245円、Pro（月額9,800円）なら2,450円。料金は税込、報酬はその25%です。銀行振込でお支払いし、振込手数料は報酬から控除します。');
+  assert.doesNotMatch(html, /29,800|7,450/);
+});
+
 test('affiliate landing page has ordered product CTAs, consent link, and inline GA4 tracking', () => {
   const html = fs.readFileSync(path.join(publicDir, 'lp-affiliate.html'), 'utf8');
   const destinations = [
     'https://pasyatto-for-sale.com/affiliate.html',
-    'https://soramoto.jp/affiliate.html',
+    'https://app.soramoto.jp/login.html?mode=signup&amp;next=%2Faffiliate.html',
     'https://quickmarketing-pro.com/affiliate.html'
   ];
   let previousIndex = -1;
@@ -190,13 +213,20 @@ test('affiliate landing page has ordered product CTAs, consent link, and inline 
     assert.ok(index > previousIndex, `missing or incorrectly ordered CTA: ${destination}`);
     previousIndex = index;
   }
+  const productButtons = [...html.matchAll(/data-product="(pasyatto|soramoto|quima)" href="([^"]+)">([^<]+)<\/a>/g)];
+  assert.deepEqual(productButtons.map((match) => [match[1], match[2], match[3]]), [
+    ['pasyatto', destinations[0], 'アフィリエイター登録'],
+    ['soramoto', destinations[1], 'アフィリエイター登録'],
+    ['quima', destinations[2], 'アフィリエイター登録']
+  ]);
   assert.match(html, /登録時に[\s\S]*href="affiliate-terms\.html"[\s\S]*への同意が必要/);
   assert.match(html, /'event','affiliate_cta'/);
   assert.match(html, /product:link\.dataset\.product/);
+  assert.match(html, /destination_url:link\.href/);
   assert.doesNotMatch(html, /src="ga4-events\.js"/);
 
   const home = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
-  assert.match(home, /href="lp-affiliate\.html">創業アンバサダー募集/);
+  assert.match(home, /href="lp-affiliate\.html">アフィリエイター募集/);
 });
 
 test('affiliate landing page accurately describes each ambassador product', () => {
